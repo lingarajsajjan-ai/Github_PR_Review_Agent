@@ -4,6 +4,31 @@ Analyzes PRs and provides intelligent code reviews
 """
 
 import os
+import sys
+
+# Check dependencies before importing rest of app (clear error if venv not activated)
+def _check_deps():
+    try:
+        import github  # noqa: F401
+        import ollama  # noqa: F401
+        import fastapi  # noqa: F401
+        import uvicorn  # noqa: F401
+        import dotenv  # noqa: F401
+    except ImportError as e:
+        print("Missing dependency:", e.name or str(e), file=sys.stderr)
+        print(
+            "\nInstall dependencies first (use the project venv):\n"
+            "  source venv/bin/activate\n"
+            "  pip install -r requirements.txt\n\n"
+            "Or run setup once: ./setup.sh\n"
+            "Then start with: python pr_review_agent.py",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+
+_check_deps()
+
 import json
 from typing import List, Dict, Optional
 from datetime import datetime
