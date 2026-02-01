@@ -4,17 +4,34 @@
 
 echo "🚀 Setting up GitHub PR Review Agent..."
 
-# Check if Python is installed
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Python 3 is not installed. Please install Python 3.8+"
+# Prefer Python 3.12 or 3.11 (3.14+ lacks pre-built wheels for pydantic-core, tree-sitter)
+PYTHON=""
+for cmd in python3.12 python3.11 python3; do
+    if command -v "$cmd" &> /dev/null; then
+        ver=$("$cmd" -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null)
+        if [ -n "$ver" ]; then
+            major=$(echo "$ver" | cut -d. -f1)
+            minor=$(echo "$ver" | cut -d. -f2)
+            if [ "$major" -eq 3 ] && [ "$minor" -lt 14 ]; then
+                PYTHON="$cmd"
+                break
+            fi
+        fi
+    fi
+done
+
+if [ -z "$PYTHON" ]; then
+    echo "❌ Need Python 3.11 or 3.12 (Python 3.14+ is not supported yet - no wheels for pydantic-core/tree-sitter)."
+    echo "   Install Python 3.12: https://www.python.org/downloads/ or: brew install python@3.12"
+    echo "   Then run: python3.12 -m venv venv && source venv/bin/activate && pip install -r requirements.txt"
     exit 1
 fi
 
-echo "✅ Python found: $(python3 --version)"
+echo "✅ Using: $($PYTHON --version)"
 
 # Create virtual environment
 echo "📦 Creating virtual environment..."
-python3 -m venv venv
+"$PYTHON" -m venv venv
 
 # Activate virtual environment
 source venv/bin/activate

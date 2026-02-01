@@ -8,6 +8,8 @@ import sys
 import json
 from pr_review_agent import PRReviewAgent
 from dotenv import load_dotenv
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 load_dotenv()
 

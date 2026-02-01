@@ -21,7 +21,7 @@ An **AI-powered code review bot** that automatically reviews pull requests using
 
 ## 📋 Prerequisites
 
-- Python 3.8+
+- **Python 3.11 or 3.12** (3.14+ is not supported—pydantic-core/tree-sitter have no pre-built wheels yet)
 - [Ollama](https://ollama.ai/) installed
 - GitHub Personal Access Token
 - Public URL for webhooks (ngrok or deployment)
@@ -65,34 +65,45 @@ PORT=8000
 ### 4. Start Server
 
 ```bash
-# Activate virtual environment
-source venv/bin/activate
+# Option A: Use run script (recommended - uses venv automatically)
+chmod +x run.sh
+./run.sh
 
-# Start agent
+# Option B: Manual
+source venv/bin/activate
 python pr_review_agent.py
 ```
 
 Server runs on `http://localhost:8000`
 
-### 5. Expose with ngrok
+### 5. Get a public URL (so GitHub can reach your local app)
 
-```bash
-# Install ngrok: https://ngrok.com/
-ngrok http 8000
-```
+GitHub sends webhook events from **their servers** to **your app**. They cannot reach `http://localhost:8000` on your machine. You need a **public URL** that forwards to your local server.
 
-Copy the HTTPS URL (e.g., `https://abc123.ngrok.io`)
+**Use ngrok** (free tunnel):
 
-### 6. Setup GitHub Webhook
+1. Install: [ngrok.com/download](https://ngrok.com/download) (sign up for a free account if needed).
+2. **Terminal 1:** Keep your app running (`python pr_review_agent.py`).
+3. **Terminal 2:** Run:
+   ```bash
+   ngrok http 8000
+   ```
+4. ngrok shows a line like: `Forwarding  https://abc123.ngrok-free.app -> http://localhost:8000`
+5. Your **public webhook URL** is: `https://abc123.ngrok-free.app/webhook`  
+   (use your actual ngrok URL; the path must be `/webhook`).
+
+### 6. Add the webhook in GitHub
 
 In your GitHub repository:
 
 1. Go to **Settings → Webhooks → Add webhook**
-2. **Payload URL**: `https://abc123.ngrok.io/webhook`
+2. **Payload URL**: `https://YOUR-NGROK-URL/webhook` (e.g. `https://abc123.ngrok-free.app/webhook`)
 3. **Content type**: `application/json`
-4. **Secret**: (same as WEBHOOK_SECRET in .env)
-5. **Events**: Select "Pull requests"
+4. **Secret**: same value as `WEBHOOK_SECRET` in your `.env`
+5. **Events**: Select **Pull requests**
 6. Click **Add webhook**
+
+**Note:** With free ngrok, the URL changes each time you restart ngrok. Update the webhook URL in GitHub when it changes. Keep both the app and ngrok running while you want to receive PR events.
 
 ## 🧪 Testing
 
@@ -271,6 +282,35 @@ ollama pull codellama:13b
 1. Check ngrok URL is correct
 2. Verify webhook secret matches
 3. Check GitHub webhook delivery logs
+
+### "Failed building wheel for pydantic-core" / "Failed to build tree-sitter"
+
+**Cause:** You're using **Python 3.14** (or another very new version). Many packages don't have pre-built wheels yet, so pip tries to build from source and fails.
+
+**Fix:** Use Python 3.11 or 3.12. Install if needed (`brew install python@3.12` or from [python.org](https://www.python.org/downloads/)), then recreate the venv:
+
+```bash
+rm -rf venv
+./setup.sh
+```
+
+If you don't have 3.11/3.12, install it first; `setup.sh` will pick it automatically.
+
+### "No module named 'github'" (or other ModuleNotFoundError)
+
+**Cause:** Dependencies are not installed—usually because the virtual environment wasn’t activated, or setup wasn’t run.
+
+**Fix:**
+
+```bash
+# One-time setup (creates venv and installs everything)
+./setup.sh
+
+# Then always run with venv active, or use the run script:
+source venv/bin/activate
+python pr_review_agent.py
+# Or: ./run.sh
+```
 
 ## 💬 Support
 
