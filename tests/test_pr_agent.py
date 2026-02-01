@@ -3,6 +3,12 @@ Test suite for PR Review Agent
 Run with: pytest tests/
 """
 
+import sys
+from pathlib import Path
+
+# Add project root so "pr_review_agent" is importable (CI and local)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import pytest
 from unittest.mock import Mock, patch
 from pr_review_agent import PRReviewAgent
